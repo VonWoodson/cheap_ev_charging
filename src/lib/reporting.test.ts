@@ -17,6 +17,15 @@ describe("price and time filters", () => {
     });
   });
 
+  it("accepts a zero-dollar range for free station listings", () => {
+    expect(parseFilters("0", "0", "", "")).toEqual({
+      minPrice: 0,
+      maxPrice: 0,
+      timeStart: null,
+      timeEnd: null,
+    });
+  });
+
   it("rejects incomplete or reversed filter values", () => {
     expect(() => parseFilters("0.6", "0.4", "", "")).toThrow(
       "Minimum price cannot be greater than maximum price.",
@@ -27,8 +36,8 @@ describe("price and time filters", () => {
   });
 
   it("rejects out-of-range prices", () => {
-    expect(() => parsePrice("0")).toThrow("Enter a price greater than $0");
-    expect(() => parsePrice("101")).toThrow("Enter a price greater than $0");
+    expect(() => parsePrice("-0.01")).toThrow("Enter a price of $0 or greater");
+    expect(() => parsePrice("101")).toThrow("Enter a price of $0 or greater");
   });
 
   it("preserves up to four decimal places when displaying prices", () => {

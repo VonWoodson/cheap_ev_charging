@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import AddressSearch from "./components/AddressSearch";
+import CurrentLocation from "./components/CurrentLocation";
 import MapViewport from "./components/MapViewport";
 import PriceFilters from "./components/PriceFilters";
 import StationDetails from "./components/StationDetails";
@@ -192,7 +193,7 @@ export default function App() {
           </section>
           <footer className="sidebar-footer">
             <span>Map tiles © OpenStreetMap contributors</span>
-            <span>Prices are community-reported and may change.</span>
+            <span>Prices are community-reported or listed by NREL and may change.</span>
           </footer>
         </aside>
 
@@ -201,7 +202,7 @@ export default function App() {
             <span><i className="legend-dot affordable" />Lower</span>
             <span><i className="legend-dot typical" />Typical</span>
             <span><i className="legend-dot higher" />Higher</span>
-            <span><i className="legend-dot no-price" />No reports</span>
+            <span><i className="legend-dot no-price" />No price</span>
           </div>
           <MapContainer
             center={INITIAL_VIEW}
@@ -221,6 +222,7 @@ export default function App() {
               }}
             />
             <AddressSearch />
+            <CurrentLocation />
             {stations.map((station) => (
               <CircleMarker
                 center={[station.latitude, station.longitude]}
@@ -239,7 +241,10 @@ export default function App() {
                     <strong>{station.name}</strong>
                     <span>{stationAddress(station) || "Address not available"}</span>
                     {station.price_per_kwh !== null ? (
-                      <b>{formatPricePerKwh(Number(station.price_per_kwh))} / kWh</b>
+                      <b>
+                        {formatPricePerKwh(Number(station.price_per_kwh))} / kWh
+                        {station.observed_at === null && " (NREL listing)"}
+                      </b>
                     ) : (
                       <span className="popup-no-price">No community price yet</span>
                     )}

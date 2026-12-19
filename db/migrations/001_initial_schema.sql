@@ -90,6 +90,23 @@ GRANT SELECT (
 REVOKE INSERT, UPDATE, DELETE ON public.stations FROM anonymous;
 REVOKE INSERT, UPDATE, DELETE ON public.price_reports FROM anonymous;
 
+CREATE OR REPLACE FUNCTION public.parse_nrel_price_per_kwh(p_pricing_text text)
+RETURNS numeric
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $function$
+    SELECT CASE
+        WHEN lower(btrim(p_pricing_text)) = 'free' THEN 0::numeric
+        ELSE substring(
+            btrim(p_pricing_text)
+            FROM '(?i)^\$?([0-9]+(?:\.[0-9]+)?)\s*(?:per\s+kwh|/kwh)(?:\s+energy\s+fee)?$'
+        )::numeric
+    END
+$function$;
+
+REVOKE ALL ON FUNCTION public.parse_nrel_price_per_kwh(text) FROM PUBLIC;
+
 CREATE OR REPLACE FUNCTION public.get_stations_in_viewport(
     p_west double precision,
     p_south double precision,
@@ -161,7 +178,10 @@ BEGIN
             s.longitude,
             s.time_zone,
             s.nrel_pricing_text,
-            report.price_per_kwh,
+            COALESCE(
+                report.price_per_kwh,
+                public.parse_nrel_price_per_kwh(s.nrel_pricing_text)
+            ) AS price_per_kwh,
             report.observed_at,
             report.submitted_at
         FROM public.stations AS s
@@ -210,7 +230,7 @@ BEGIN
             count(*) OVER () AS match_count
         FROM matching AS m
         WHERE
-            (p_time_start IS NULL OR m.price_per_kwh IS NOT NULL)
+            (p_time_start IS NULL OR m.observed_at IS NOT NULL)
             AND (p_min_price IS NULL OR m.price_per_kwh >= p_min_price)
             AND (p_max_price IS NULL OR m.price_per_kwh <= p_max_price)
     )

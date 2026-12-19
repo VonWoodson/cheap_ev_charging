@@ -53,7 +53,7 @@ export default function PriceFilters({ value, onApply }: Props) {
               <input
                 aria-label="Minimum price per kilowatt-hour"
                 inputMode="decimal"
-                min="0.0001"
+                min="0"
                 max="100"
                 step="0.0001"
                 type="number"
@@ -70,7 +70,7 @@ export default function PriceFilters({ value, onApply }: Props) {
               <input
                 aria-label="Maximum price per kilowatt-hour"
                 inputMode="decimal"
-                min="0.0001"
+                min="0"
                 max="100"
                 step="0.0001"
                 type="number"

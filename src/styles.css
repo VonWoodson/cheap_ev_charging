@@ -578,6 +578,53 @@ legend {
   font-size: 10px;
 }
 
+.location-control {
+  position: absolute;
+  right: 18px;
+  bottom: 62px;
+  z-index: 500;
+}
+
+.location-control button {
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid rgb(223 230 225 / 90%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 95%);
+  color: var(--green-dark);
+  box-shadow: 0 4px 14px rgb(27 49 40 / 8%);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.location-control button:hover:not(:disabled) {
+  background: #f0f6f2;
+}
+
+.location-control button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.location-control button span {
+  margin-right: 5px;
+  font-size: 14px;
+}
+
+.location-error {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: min(260px, calc(100vw - 36px));
+  padding: 8px 10px;
+  border: 1px solid #efd3cb;
+  border-radius: 7px;
+  background: #fff8f5;
+  color: #9d4034;
+  box-shadow: 0 4px 14px rgb(27 49 40 / 8%);
+  font-size: 10px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

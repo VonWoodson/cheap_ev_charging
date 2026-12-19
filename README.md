@@ -34,13 +34,15 @@ For local development, Vite maps only Neon’s public Auth and Data API URLs int
    npm run db:migrate
    ```
 
+If this migration was already applied, rerun it to update the viewport price filtering; it is idempotent and preserves existing reports.
+
 The migration exposes only selected station and report columns to anonymous reads. Map viewport filtering runs through a bounded RPC; report insertion runs through a database function that validates values and limits each anonymous session to five reports per hour. Direct browser inserts, updates, and deletes are revoked. These database grants and row-level security policies are part of the security boundary and must not be loosened to “fix” an API error.
 
 The report throttle is per anonymous session, not a strong identity or IP-based abuse defense. A visitor can create another anonymous session. Reports are public and immediately visible, so this is a basic MVP safeguard rather than moderation.
 
 ## Initial station data import
 
-The NREL/AFDC import is a one-time bootstrap for the station directory; there is no scheduled refresh. Official pricing is sparse and imported as clearly attributed source text when present. It is shown separately from community reports and does not qualify as a community price in price filters. Station data can become stale; a maintainer can manually rerun the idempotent importer without deleting price reports.
+The NREL/AFDC import is a one-time bootstrap for the station directory; there is no scheduled refresh. Official pricing is sparse and imported as clearly attributed source text when present. Standalone per-kWh prices and a plain `Free` listing are parsed for price filtering and sorting; other descriptions remain display-only rather than being guessed at. A community report takes precedence when available. Station data can become stale; a maintainer can manually rerun the idempotent importer without deleting price reports.
 
 1. Download the US Alternative Fuel Stations CSV from the [AFDC data-download page](https://afdc.energy.gov/data_download).
 2. Confirm `.env.local` contains the private `DATABASE_URL` pulled by the Neon CLI. Do not print it, commit it, prefix it with `VITE_`, or add it to GitHub Pages settings.
@@ -50,7 +52,7 @@ The NREL/AFDC import is a one-time bootstrap for the station directory; there is
    npm run import:nrel -- path/to/alt-fuel-stations.csv
    ```
 
-The importer requires a station ID, name, fuel type, active status, latitude, and longitude; it imports only active electric stations from the full AFDC dataset. It maps common CSV header variants, derives a station time zone from coordinates when the source does not provide a valid IANA time zone, and reports skipped rows. It retains any available pricing text without guessing a numeric price or unit. To validate a download without connecting to Neon, run `npm run import:nrel:check -- path/to/alt-fuel-stations.csv`.
+The importer requires a station ID, name, fuel type, active status, latitude, and longitude; it imports only active electric stations from the full AFDC dataset. It maps common CSV header variants, derives a station time zone from coordinates when the source does not provide a valid IANA time zone, and reports skipped rows. It retains available pricing text as-is; the database only interprets standalone per-kWh prices and plain `Free` listings. To validate a download without connecting to Neon, run `npm run import:nrel:check -- path/to/alt-fuel-stations.csv`.
 
 ## GitHub Pages publishing
 
@@ -65,7 +67,7 @@ The site uses the project path `/cheap_ev_charging/` when built in GitHub Action
 ## Price and time behavior
 
 - Prices are USD per kWh. Reports are tied to an existing station and contain only price, observed time, and server-recorded submission time; there is no account or comment field.
-- Time filters use the report's observation time in the station's local time zone. A selected range may cross midnight. For each station, the map uses the newest report observed during that recurring local-time range; if none exists, the station does not qualify for the filtered result.
+- Price filters and sorting use the latest community report when present, otherwise an unambiguous NREL per-kWh listing. Time filters use only reports' observation times in the station's local time zone; a selected range may cross midnight. For each station, the map uses the newest report observed during that recurring local-time range; if none exists, the station does not qualify for the time-filtered result.
 - This is community evidence, not a guaranteed schedule of a station's rates. The full date and local time of each report are shown so visitors can assess freshness.
 - Viewport results are capped at 2,500 markers; the map indicates when to zoom in to see more.
 

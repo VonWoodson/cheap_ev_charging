@@ -5,8 +5,8 @@ export function parsePrice(value: string): number | null {
   if (value.trim() === "") return null;
 
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 100) {
-    throw new Error("Enter a price greater than $0 and no more than $100 per kWh.");
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+    throw new Error("Enter a price of $0 or greater and no more than $100 per kWh.");
   }
 
   return parsed;
