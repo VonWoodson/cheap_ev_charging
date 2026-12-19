@@ -8,6 +8,9 @@ export type Station = {
   operator: string | null;
   network: string | null;
   connector_types: string[];
+  level1_evse_count: number | null;
+  level2_evse_count: number | null;
+  dc_fast_evse_count: number | null;
   access_code: string | null;
   latitude: number;
   longitude: number;

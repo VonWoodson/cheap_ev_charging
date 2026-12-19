@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS public.stations (
     operator text,
     network text,
     connector_types text[] NOT NULL DEFAULT '{}',
+    level1_evse_count integer CHECK (level1_evse_count >= 0),
+    level2_evse_count integer CHECK (level2_evse_count >= 0),
+    dc_fast_evse_count integer CHECK (dc_fast_evse_count >= 0),
     access_code text,
     latitude double precision NOT NULL CHECK (latitude BETWEEN -90 AND 90),
     longitude double precision NOT NULL CHECK (longitude BETWEEN -180 AND 180),
@@ -26,6 +29,11 @@ CREATE TABLE IF NOT EXISTS public.stations (
     CHECK (extensions.ST_Y(location::extensions.geometry) = latitude),
     CHECK (extensions.ST_X(location::extensions.geometry) = longitude)
 );
+
+ALTER TABLE public.stations
+    ADD COLUMN IF NOT EXISTS level1_evse_count integer CHECK (level1_evse_count >= 0),
+    ADD COLUMN IF NOT EXISTS level2_evse_count integer CHECK (level2_evse_count >= 0),
+    ADD COLUMN IF NOT EXISTS dc_fast_evse_count integer CHECK (dc_fast_evse_count >= 0);
 
 CREATE INDEX IF NOT EXISTS stations_location_gix
     ON public.stations USING GIST (location);
@@ -73,6 +81,9 @@ GRANT SELECT (
     operator,
     network,
     connector_types,
+    level1_evse_count,
+    level2_evse_count,
+    dc_fast_evse_count,
     access_code,
     latitude,
     longitude,
@@ -107,6 +118,11 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.parse_nrel_price_per_kwh(text) FROM PUBLIC;
 
+DROP FUNCTION IF EXISTS public.get_stations_in_viewport(
+    double precision, double precision, double precision, double precision,
+    numeric, numeric, time without time zone, time without time zone
+);
+
 CREATE OR REPLACE FUNCTION public.get_stations_in_viewport(
     p_west double precision,
     p_south double precision,
@@ -127,6 +143,9 @@ RETURNS TABLE (
     operator text,
     network text,
     connector_types text[],
+    level1_evse_count integer,
+    level2_evse_count integer,
+    dc_fast_evse_count integer,
     access_code text,
     latitude double precision,
     longitude double precision,
@@ -173,6 +192,9 @@ BEGIN
             s.operator,
             s.network,
             s.connector_types,
+            s.level1_evse_count,
+            s.level2_evse_count,
+            s.dc_fast_evse_count,
             s.access_code,
             s.latitude,
             s.longitude,
@@ -244,6 +266,9 @@ BEGIN
         f.operator,
         f.network,
         f.connector_types,
+        f.level1_evse_count,
+        f.level2_evse_count,
+        f.dc_fast_evse_count,
         f.access_code,
         f.latitude,
         f.longitude,

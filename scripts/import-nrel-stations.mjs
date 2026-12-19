@@ -135,6 +135,11 @@ function numberFor(row, aliases) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function countFor(row, aliases) {
+  const count = numberFor(row, aliases);
+  return count !== null && Number.isInteger(count) && count >= 0 ? count : null;
+}
+
 function timezoneFor(row, latitude, longitude) {
   const sourceValue = valueFor(row, ["timezone", "timezoneid", "timezonename"]);
   if (sourceValue) {
@@ -186,6 +191,9 @@ function mapStation(row) {
     operator: valueFor(row, ["stationowner", "operator", "owner"]),
     network: valueFor(row, ["evnetwork", "network"]),
     connectorTypes,
+    level1EvseCount: countFor(row, ["evlevel1evsenum"]),
+    level2EvseCount: countFor(row, ["evlevel2evsenum"]),
+    dcFastEvseCount: countFor(row, ["evdcfastcount"]),
     accessCode: valueFor(row, ["accesscode", "access"]),
     latitude,
     longitude,
@@ -198,7 +206,7 @@ function mapStation(row) {
 async function upsertBatch(client, stations) {
   const values = [];
   const placeholders = stations.map((station, index) => {
-    const start = index * 15;
+    const start = index * 18;
     values.push(
       station.id,
       station.name,
@@ -209,6 +217,9 @@ async function upsertBatch(client, stations) {
       station.operator,
       station.network,
       station.connectorTypes,
+      station.level1EvseCount,
+      station.level2EvseCount,
+      station.dcFastEvseCount,
       station.accessCode,
       station.latitude,
       station.longitude,
@@ -219,16 +230,17 @@ async function upsertBatch(client, stations) {
     return `(
       $${start + 1}, $${start + 2}, $${start + 3}, $${start + 4}, $${start + 5},
       $${start + 6}, $${start + 7}, $${start + 8}, $${start + 9}, $${start + 10},
-      $${start + 11}, $${start + 12},
-      extensions.ST_SetSRID(extensions.ST_MakePoint($${start + 12}, $${start + 11}), 4326)::extensions.geography,
-      $${start + 13}, $${start + 14}, $${start + 15}, now()
+      $${start + 11}, $${start + 12}, $${start + 13}, $${start + 14},
+      extensions.ST_SetSRID(extensions.ST_MakePoint($${start + 15}, $${start + 14}), 4326)::extensions.geography,
+      $${start + 16}, $${start + 17}, $${start + 18}, now()
     )`;
   });
 
   await client.query(
     `INSERT INTO public.stations (
       nrel_station_id, name, street_address, city, state, postal_code, operator, network,
-      connector_types, access_code, latitude, longitude, location, time_zone,
+      connector_types, level1_evse_count, level2_evse_count, dc_fast_evse_count,
+      access_code, latitude, longitude, location, time_zone,
       nrel_pricing_text, nrel_source_updated_at, imported_at
     ) VALUES ${placeholders.join(", ")}
     ON CONFLICT (nrel_station_id) DO UPDATE SET
@@ -240,6 +252,9 @@ async function upsertBatch(client, stations) {
       operator = EXCLUDED.operator,
       network = EXCLUDED.network,
       connector_types = EXCLUDED.connector_types,
+      level1_evse_count = EXCLUDED.level1_evse_count,
+      level2_evse_count = EXCLUDED.level2_evse_count,
+      dc_fast_evse_count = EXCLUDED.dc_fast_evse_count,
       access_code = EXCLUDED.access_code,
       latitude = EXCLUDED.latitude,
       longitude = EXCLUDED.longitude,

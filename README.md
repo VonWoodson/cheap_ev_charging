@@ -34,7 +34,7 @@ For local development, Vite maps only Neon’s public Auth and Data API URLs int
    npm run db:migrate
    ```
 
-If this migration was already applied, rerun it to update the viewport price filtering; it is idempotent and preserves existing reports.
+If this migration was already applied, rerun it to add the charging-level fields and update viewport price filtering; it is idempotent and preserves existing reports. Rerun the station importer after the migration to populate those fields.
 
 The migration exposes only selected station and report columns to anonymous reads. Map viewport filtering runs through a bounded RPC; report insertion runs through a database function that validates values and limits each anonymous session to five reports per hour. Direct browser inserts, updates, and deletes are revoked. These database grants and row-level security policies are part of the security boundary and must not be loosened to “fix” an API error.
 
@@ -53,6 +53,8 @@ The NREL/AFDC import is a one-time bootstrap for the station directory; there is
    ```
 
 The importer requires a station ID, name, fuel type, active status, latitude, and longitude; it imports only active electric stations from the full AFDC dataset. It maps common CSV header variants, derives a station time zone from coordinates when the source does not provide a valid IANA time zone, and reports skipped rows. It retains available pricing text as-is; the database only interprets standalone per-kWh prices and plain `Free` listings. To validate a download without connecting to Neon, run `npm run import:nrel:check -- path/to/alt-fuel-stations.csv`.
+
+When available in the source data, the map's station details show counts of Level 1, Level 2, and DC fast charging ports. These are charger categories, not exact kW ratings.
 
 ## GitHub Pages publishing
 

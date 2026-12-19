@@ -100,6 +100,21 @@ export default function StationDetails({ station, onClose, onReportSubmitted }: 
         {station.operator && <span>{station.operator}</span>}
         {station.connector_types.slice(0, 3).map((connector) => <span key={connector}>{connector}</span>)}
       </div>
+      {(station.level1_evse_count !== null ||
+        station.level2_evse_count !== null ||
+        station.dc_fast_evse_count !== null) && (
+        <div className="station-tags" aria-label="Charging speeds and port counts">
+          {station.level1_evse_count !== null && (
+            <span>Level 1 · {station.level1_evse_count} {station.level1_evse_count === 1 ? "port" : "ports"}</span>
+          )}
+          {station.level2_evse_count !== null && (
+            <span>Level 2 · {station.level2_evse_count} {station.level2_evse_count === 1 ? "port" : "ports"}</span>
+          )}
+          {station.dc_fast_evse_count !== null && (
+            <span>DC fast · {station.dc_fast_evse_count} {station.dc_fast_evse_count === 1 ? "port" : "ports"}</span>
+          )}
+        </div>
+      )}
 
       {station.nrel_pricing_text && (
         <div className="official-price">
