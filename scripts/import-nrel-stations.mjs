@@ -4,17 +4,20 @@ import { parse } from "csv-parse/sync";
 import { Pool } from "pg";
 import tzLookup from "tz-lookup";
 
-const csvPath = process.argv[2];
+const dryRun = process.argv[2] === "--dry-run";
+const csvPath = dryRun ? process.argv[3] : process.argv[2];
 const databaseUrl = process.env.DATABASE_URL;
 
-if (!csvPath || !databaseUrl) {
-  console.error("Usage: DATABASE_URL=postgres://... npm run import:nrel -- path/to/stations.csv");
+if (!csvPath || (!dryRun && !databaseUrl)) {
+  console.error(
+    "Usage: npm run import:nrel -- path/to/stations.csv\n   or: npm run import:nrel:check -- path/to/stations.csv",
+  );
   process.exitCode = 1;
 } else {
-  await importStations(csvPath, databaseUrl);
+  await importStations(csvPath, databaseUrl, dryRun);
 }
 
-async function importStations(path, connectionString) {
+async function importStations(path, connectionString, dryRun) {
   const contents = await readFile(path, "utf8");
   const records = parse(contents, {
     bom: true,
@@ -31,6 +34,8 @@ async function importStations(path, connectionString) {
   for (const [label, aliases] of Object.entries({
     "station ID": ["id", "stationid", "nrelstationid"],
     "station name": ["stationname", "name"],
+    "fuel type code": ["fueltypecode"],
+    "station status": ["statuscode"],
     latitude: ["latitude", "lat"],
     longitude: ["longitude", "lon", "lng"],
   })) {
@@ -39,19 +44,32 @@ async function importStations(path, connectionString) {
     }
   }
 
-  const pool = new Pool({ connectionString });
+  const pool = dryRun ? null : new Pool({ connectionString });
+  let client = null;
   let imported = 0;
   let skipped = 0;
+  let otherFuelTypes = 0;
+  let inactiveStations = 0;
   const skippedExamples = [];
 
   try {
-    const client = await pool.connect();
-    try {
+    if (pool) {
+      client = await pool.connect();
       await client.query("BEGIN");
+    }
 
-      for (let offset = 0; offset < records.length; offset += 200) {
+    for (let offset = 0; offset < records.length; offset += 1000) {
         const batch = [];
-        for (const [index, row] of records.slice(offset, offset + 200).entries()) {
+        for (const [index, row] of records.slice(offset, offset + 1000).entries()) {
+          if (valueFor(row, ["fueltypecode"])?.toUpperCase() !== "ELEC") {
+            otherFuelTypes += 1;
+            continue;
+          }
+          if (valueFor(row, ["statuscode"])?.toUpperCase() !== "E") {
+            inactiveStations += 1;
+            continue;
+          }
+
           const station = mapStation(row);
           if (!station) {
             skipped += 1;
@@ -62,27 +80,36 @@ async function importStations(path, connectionString) {
         }
 
         if (batch.length > 0) {
-          await upsertBatch(client, batch);
+          if (client) await upsertBatch(client, batch);
           imported += batch.length;
         }
-      }
-
-      if (imported === 0) {
-        throw new Error("No usable stations were found; the database was not changed.");
-      }
-
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
     }
+
+    if (imported === 0) {
+      throw new Error("No active electric stations were found; the database was not changed.");
+    }
+
+    if (client) {
+      await client.query("COMMIT");
+    }
+  } catch (error) {
+    if (client) {
+      try {
+        await client.query("ROLLBACK");
+      } catch {
+        // Preserve the original import error.
+      }
+    }
+    throw error;
   } finally {
-    await pool.end();
+    client?.release();
+    if (pool) await pool.end();
   }
 
-  console.log(`Imported or updated ${imported} station records.`);
+  console.log(
+    `${dryRun ? "Validated" : "Imported or updated"} ${imported} active electric station records.`,
+  );
+  console.log(`Ignored ${otherFuelTypes} rows for other fuel types and ${inactiveStations} non-active stations.`);
   if (skipped > 0) {
     console.warn(
       `Skipped ${skipped} rows without a valid ID, name, or coordinates (CSV rows ${skippedExamples.join(", ")}${skipped > skippedExamples.length ? ", …" : ""}).`,

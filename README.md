@@ -14,22 +14,25 @@ Requirements: Node.js 20.19 or later and npm.
    npm ci
    ```
 
-2. Copy `.env.example` to `.env`.
-3. Set `VITE_NEON_DATABASE_URL` to the public HTTPS database URL from Neon. It is the URL for the Data API client, not a Postgres connection string. The public website uses it in the browser; it must not contain a database password.
-4. Configure Neon as described below, then start the app:
+2. Link this repository to the Neon project with the Neon CLI. It writes the private connection string and public service URLs to the ignored `.env.local` file.
+3. Configure Neon as described below, then start the app:
 
    ```sh
    npm run dev
    ```
 
-Without a configured Neon URL and database, the map shows an explicit setup message rather than sample data.
+For local development, Vite maps only Neon’s public Auth and Data API URLs into the browser bundle; it does not expose the private Postgres connection string. Without configured Neon URLs and database tables, the map shows an explicit setup message rather than sample data.
 
 ## Neon setup
 
-1. Create a Neon project and enable PostGIS, Managed Better Auth, anonymous access, and the Data API for the same branch/database.
-2. Add the local development origin and the eventual GitHub Pages origin to Neon's trusted domains. For this repository, the Pages site is expected at `https://vonwoodson.github.io/cheap_ev_charging/`.
-3. Run [`db/migrations/001_initial_schema.sql`](./db/migrations/001_initial_schema.sql) in the Neon SQL Editor after Data API and Auth are enabled. The Data API's `anonymous` role must exist for the grants in the migration.
-4. Copy the HTTPS Neon database URL into `VITE_NEON_DATABASE_URL`. Do not use a Postgres connection string in this variable.
+1. Link the app to a Neon project with `neon init`. The app's [`neon.ts`](./neon.ts) enables Managed Better Auth and the Data API. PostGIS is installed by the migration. The Data API's `anonymous` role must exist for the grants in the migration.
+2. Neon pre-approves localhost origins. Add the GitHub Pages origin `https://vonwoodson.github.io` to **Auth > Configuration > Domains** if it is not already present. Do not include the repository path or trailing slash.
+3. `neon env pull` stores `NEON_AUTH_BASE_URL`, `NEON_DATA_API_URL`, and the private `DATABASE_URL` in `.env.local`. Do not copy `DATABASE_URL` into a `VITE_` variable.
+4. Apply the schema migration:
+
+   ```sh
+   npm run db:migrate
+   ```
 
 The migration exposes only selected station and report columns to anonymous reads. Map viewport filtering runs through a bounded RPC; report insertion runs through a database function that validates values and limits each anonymous session to five reports per hour. Direct browser inserts, updates, and deletes are revoked. These database grants and row-level security policies are part of the security boundary and must not be loosened to “fix” an API error.
 
@@ -40,21 +43,21 @@ The report throttle is per anonymous session, not a strong identity or IP-based 
 The NREL/AFDC import is a one-time bootstrap for the station directory; there is no scheduled refresh. Official pricing is sparse and imported as clearly attributed source text when present. It is shown separately from community reports and does not qualify as a community price in price filters. Station data can become stale; a maintainer can manually rerun the idempotent importer without deleting price reports.
 
 1. Download the US Alternative Fuel Stations CSV from the [AFDC data-download page](https://afdc.energy.gov/data_download).
-2. Set `DATABASE_URL` locally to a private Neon Postgres connection string. This is only used by the local import script and must never be prefixed with `VITE_`, committed, or added to GitHub Pages settings.
+2. Confirm `.env.local` contains the private `DATABASE_URL` pulled by the Neon CLI. Do not print it, commit it, prefix it with `VITE_`, or add it to GitHub Pages settings.
 3. Run:
 
    ```sh
-   DATABASE_URL='postgresql://…' npm run import:nrel -- path/to/alt-fuel-stations.csv
+   npm run import:nrel -- path/to/alt-fuel-stations.csv
    ```
 
-The importer requires a station ID, name, latitude, and longitude, maps common AFDC CSV header variants, derives a station time zone from coordinates when the source does not provide a valid IANA time zone, and reports skipped rows. It retains any available pricing text without guessing a numeric price or unit.
+The importer requires a station ID, name, fuel type, active status, latitude, and longitude; it imports only active electric stations from the full AFDC dataset. It maps common CSV header variants, derives a station time zone from coordinates when the source does not provide a valid IANA time zone, and reports skipped rows. It retains any available pricing text without guessing a numeric price or unit. To validate a download without connecting to Neon, run `npm run import:nrel:check -- path/to/alt-fuel-stations.csv`.
 
 ## GitHub Pages publishing
 
 The included GitHub Actions workflow builds and publishes the static site from the `main` branch.
 
 1. In GitHub repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
-2. Add repository variable `VITE_NEON_DATABASE_URL` with the Neon HTTPS database URL (not a private database credential).
+2. Add repository variables `VITE_NEON_AUTH_URL` and `VITE_NEON_DATA_API_URL`. These are public service URLs, not a private database credential; get their values from the `NEON_AUTH_BASE_URL` and `NEON_DATA_API_URL` entries in `.env.local`.
 3. Push to `main` or run the workflow manually.
 
 The site uses the project path `/cheap_ev_charging/` when built in GitHub Actions. GitHub Actions does not receive or need `DATABASE_URL`.

@@ -12,9 +12,13 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "import:nrel": "node scripts/import-nrel-stations.mjs"
+    "import:nrel": "node --env-file=.env.local scripts/import-nrel-stations.mjs",
+    "import:nrel:check": "node scripts/import-nrel-stations.mjs --dry-run",
+    "db:migrate": "node --env-file=.env.local scripts/apply-migration.mjs db/migrations/001_initial_schema.sql"
   },
   "dependencies": {
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30",
     "@neon/neon-js": "^0.10.3",
     "leaflet": "^1.9.4",
     "luxon": "^3.7.2",
@@ -32,8 +36,8 @@
     "@vitejs/plugin-react": "^5.0.2",
     "csv-parse": "^7.0.3",
     "pg": "^8.16.3",
-    "tz-lookup": "^6.1.25",
     "typescript": "^5.9.2",
+    "tz-lookup": "^6.1.25",
     "vite": "^7.1.3",
     "vitest": "^5.1.2"
   }

@@ -30,7 +30,8 @@ jobs:
       - name: Build site
         run: npm run build
         env:
-          VITE_NEON_DATABASE_URL: ${{ vars.VITE_NEON_DATABASE_URL }}
+          VITE_NEON_AUTH_URL: ${{ vars.VITE_NEON_AUTH_URL }}
+          VITE_NEON_DATA_API_URL: ${{ vars.VITE_NEON_DATA_API_URL }}
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
