@@ -662,7 +662,7 @@ legend {
 .legend-dot.affordable { background: #19745e; }
 .legend-dot.typical { background: #c18427; }
 .legend-dot.higher { background: #bd5942; }
-.legend-dot.no-price { background: #55706a; }
+.legend-dot.no-price { background: #b0b0b0; }
 
 .map-instructions {
   bottom: 17px;
@@ -1271,7 +1271,7 @@ legend,
 .legend-dot.affordable { background: #56b995; }
 .legend-dot.typical { background: #d2a04e; }
 .legend-dot.higher { background: #db7461; }
-.legend-dot.no-price { background: #7d9690; }
+.legend-dot.no-price { background: #b0b0b0; }
 
 .station-tags span,
 .official-price,

@@ -20,7 +20,7 @@ const EMPTY_FILTERS: PriceFiltersType = {
 };
 
 function markerColor(price: number | null): string {
-  if (price === null) return "#55706a";
+  if (price === null) return "#b0b0b0";
   if (price <= 0.3) return "#19745e";
   if (price <= 0.5) return "#c18427";
   return "#bd5942";
