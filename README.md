@@ -6,9 +6,9 @@ The app is a static React/TypeScript site published with GitHub Pages. Neon prov
 
 ## Local development
 
-Requirements: Node.js 20.19 or later and npm.
+Requirements: Node.js 20.19 or later and npm. This project pins Node.js 24 in `.nvmrc`; with nvm, run `nvm install` once and `nvm use` in each new terminal.
 
-1. Install dependencies:
+1. Select Node.js 24 (or another supported Node.js version), then install dependencies:
 
    ```sh
    npm ci

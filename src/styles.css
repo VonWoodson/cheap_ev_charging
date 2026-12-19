@@ -493,7 +493,7 @@ legend {
   z-index: 1;
 }
 
-.map-label,
+.map-search,
 .map-legend,
 .map-instructions {
   position: absolute;
@@ -504,23 +504,89 @@ legend {
   backdrop-filter: blur(7px);
 }
 
-.map-label {
+.map-search {
+  position: absolute;
   top: 18px;
-  left: 18px;
+  left: 58px;
+  z-index: 500;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
+  width: min(340px, calc(100% - 76px));
+  height: 40px;
+  padding: 4px 5px 4px 11px;
   border-radius: 9px;
-  color: #344a43;
+}
+
+.map-search-icon {
+  flex: 0 0 auto;
+  margin-right: 7px;
+  color: var(--green);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.map-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
   font-size: 11px;
+}
+
+.map-search input::placeholder {
+  color: #84918b;
+}
+
+.map-search:focus-within {
+  border-color: #9ab9a8;
+  box-shadow: 0 0 0 3px rgb(42 133 99 / 10%), 0 4px 14px rgb(27 49 40 / 8%);
+}
+
+.map-search button {
+  min-width: 38px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--green);
+  color: #fff;
+  font-size: 10px;
   font-weight: 700;
 }
 
-.map-label-icon {
-  color: var(--green);
-  font-size: 16px;
-  line-height: 1;
+.map-search button:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+.map-search button:disabled {
+  opacity: 0.62;
+  cursor: wait;
+}
+
+.map-search-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(320px, calc(100vw - 90px));
+  padding: 8px 10px;
+  border: 1px solid #efd3cb;
+  border-radius: 7px;
+  background: #fff8f5;
+  color: #9d4034;
+  box-shadow: 0 4px 14px rgb(27 49 40 / 8%);
+  font-size: 10px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .map-legend {
@@ -817,6 +883,7 @@ legend {
   }
 
   .map-legend {
+    top: 70px;
     gap: 7px;
     right: 10px;
   }
@@ -878,14 +945,13 @@ legend {
     display: none;
   }
 
-  .map-label {
+  .map-search {
     top: 10px;
-    left: 10px;
-    padding: 7px 9px;
+    left: 58px;
   }
 
   .map-legend {
-    top: 10px;
+    top: 58px;
     gap: 6px;
     padding: 6px 7px;
     font-size: 8px;

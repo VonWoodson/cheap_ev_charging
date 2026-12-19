@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
+import AddressSearch from "./components/AddressSearch";
 import MapViewport from "./components/MapViewport";
 import PriceFilters from "./components/PriceFilters";
 import StationDetails from "./components/StationDetails";
@@ -196,10 +197,6 @@ export default function App() {
         </aside>
 
         <section className="map-panel" aria-label="Map of EV charging stations">
-          <div className="map-label">
-            <span className="map-label-icon" aria-hidden="true">⌖</span>
-            <span>Explore stations</span>
-          </div>
           <div className="map-legend" aria-label="Price marker legend">
             <span><i className="legend-dot affordable" />Lower</span>
             <span><i className="legend-dot typical" />Typical</span>
@@ -223,6 +220,7 @@ export default function App() {
                 setZoom(nextZoom);
               }}
             />
+            <AddressSearch />
             {stations.map((station) => (
               <CircleMarker
                 center={[station.latitude, station.longitude]}
