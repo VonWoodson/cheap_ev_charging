@@ -19,8 +19,8 @@ const EMPTY_FILTERS: PriceFiltersType = {
   timeEnd: null,
 };
 
-function markerColor(price: number | null): string {
-  if (price === null) return "#b0b0b0";
+function markerColor(price: number | null | undefined): string {
+  if (price === null || price === undefined || Number.isNaN(Number(price))) return "#b0b0b0";
   if (price <= 0.3) return "#19745e";
   if (price <= 0.5) return "#c18427";
   return "#bd5942";

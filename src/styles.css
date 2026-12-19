@@ -1217,10 +1217,6 @@ legend,
   background: #0b1110;
 }
 
-.leaflet-tile-pane {
-  filter: brightness(0.68) saturate(0.72) contrast(1.12) hue-rotate(8deg);
-}
-
 .leaflet-control-zoom,
 .leaflet-control-attribution,
 .leaflet-popup-content-wrapper,
